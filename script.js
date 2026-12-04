@@ -63,42 +63,65 @@ document.addEventListener('click', function (e) {
   active = card;
 });
 
-// Scroll scale fallback for browsers without CSS scroll-driven animations
+// Portfolio scroll scale: use CSS scroll-driven animation if the browser has it (class "sd"),
+// otherwise a lightweight IntersectionObserver fallback (class "io"). Never both.
 var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-var native = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
-if (!native && !reduce && 'IntersectionObserver' in window) {
-  document.documentElement.classList.add('io');
-  var steps = [];
-  for (var i = 0; i <= 20; i++) steps.push(i / 20);
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) {
-      en.target.style.setProperty('--p', Math.min(1, en.intersectionRatio / 0.6));
-    });
-  }, { threshold: steps });
-  cards.forEach(function (c) { io.observe(c); });
+var native = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'));
+if (!reduce) {
+  if (native) {
+    document.documentElement.classList.add('sd');
+  } else if ('IntersectionObserver' in window) {
+    document.documentElement.classList.add('io');
+    var steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var p = Math.min(1, en.intersectionRatio / 0.6);
+        en.target.style.setProperty('--s', (0.92 + 0.08 * p).toFixed(4));
+        en.target.style.setProperty('--o', (0.55 + 0.45 * p).toFixed(4));
+      });
+    }, { threshold: steps });
+    cards.forEach(function (c) { io.observe(c); });
+  }
 }
-// Creators carousel: duplicate the seven profiles for a seamless belt, set speed, start after photos load, pause when tab is hidden
+// Creators carousel: duplicate the profiles for a seamless belt, set layout and speed, start after photos load, pause when tab is hidden
 var car = document.getElementById('creators');
 var track = car.querySelector('.track');
-var firstFive = [].slice.call(track.children);
+var originals = [].slice.call(track.children);
+var N = originals.length;
 for (var rep = 0; rep < 2; rep++) {
-  firstFive.forEach(function (slot) {
+  originals.forEach(function (slot) {
     var copy = slot.cloneNode(true);
     copy.setAttribute('aria-hidden', 'true');
     track.appendChild(copy);
   });
 }
-// Speed is 80% of the previous speed. Previous: (viewport + profile) / 2.5s, with a profile 1/0.85 as wide.
-function setSpeed() {
+// Measures the carousel and sets the belt values in px (no CSS calc needed).
+// The window is one profile wide (W = w), so:
+// pitch = distance between profile starts = window + 30% of a profile = 1.3 * w
+//   (the next profile enters at the right edge when the previous one is 30% out; the gap between profiles is 0.3 * w)
+// speed in px/s is 56% of the original speed (80% x 0.7, the latest 30% slow-down), measured against a window of up to 560px
+var SPEED_REF_WINDOW = 560;
+function layout() {
   var W = car.clientWidth;
   var w = parseFloat(getComputedStyle(car).getPropertyValue('--w'));
   var pitch = W + 0.3 * w;
-  var speed = 0.8 * (W + w / 0.85) / 2.5;
-  car.style.setProperty('--dur', (7 * pitch / speed).toFixed(3) + 's');
+  var box = getComputedStyle(car.parentElement);
+  var avail = car.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+  var refW = Math.min(avail, SPEED_REF_WINDOW);
+  var speed = 0.56 * (refW + w / 0.85) / 2.5;
+  car.style.setProperty('--pitch', pitch.toFixed(2) + 'px');
+  car.style.setProperty('--x0', (W - N * pitch).toFixed(2) + 'px');
+  car.style.setProperty('--x1', (W - 2 * N * pitch).toFixed(2) + 'px');
+  car.style.setProperty('--dur', (N * pitch / speed).toFixed(3) + 's');
 }
-setSpeed();
-var rt;
-window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(setSpeed, 150); });
+layout();
+if ('ResizeObserver' in window) {
+  new ResizeObserver(layout).observe(car);
+} else {
+  var rt;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 150); });
+}
 var cimgs = [].slice.call(car.querySelectorAll('img'));
 var loaded = Promise.all(cimgs.map(function (im) {
   return new Promise(function (res) {

@@ -40,18 +40,19 @@ nav{display:flex;align-items:center;justify-content:space-between;height:64px;ga
 /* creators carousel */
 .creators{padding:24px 0 56px}
 .creators h2{font-size:15px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#fff;text-align:center;margin-bottom:56px}
-.carousel{--size:85px;--w:250px;position:relative;overflow:hidden;container-type:inline-size;width:100%;max-width:560px;height:var(--size);margin:0 auto}
-/* conveyor belt: slots are laid edge to edge. Slot width = viewport width + 30% of a profile, so the next profile starts entering when the previous one is 30% gone */
-.track{display:flex;width:max-content;will-change:transform;transform:translateX(calc(-600cqw - 2.1 * var(--w)))}
-.slot{flex:none;width:calc(100cqw + 0.3 * var(--w))}
+.carousel{--size:85px;--w:250px;position:relative;overflow:hidden;width:var(--w);max-width:100%;height:var(--size);margin:0 auto}
+/* conveyor belt. The window is exactly one profile wide (--w), so the gap between consecutive profiles is only 30% of a profile. Slots are laid edge to edge; script.js measures the window and sets --pitch (slot width = window + 30% of a profile, so the next profile starts entering when the previous one is 30% gone), --x0 / --x1 (loop start and end) and --dur */
+.track{display:flex;width:max-content;will-change:transform;transform:translateX(var(--x0,0px))}
+.slot{flex:none;width:var(--pitch,320px)}
 .profile{display:flex;align-items:center;gap:14px;width:var(--w);height:var(--size)}
-.profile img{display:block;flex:none;width:var(--size);height:var(--size);border-radius:50%;object-fit:cover;background:var(--panel);border:1px solid var(--line);pointer-events:none;user-select:none;-webkit-user-select:none}
+.profile .photo{display:block;flex:none;width:var(--size);height:var(--size);border-radius:50%;overflow:hidden;background:var(--panel);border:1px solid var(--line);pointer-events:none;user-select:none;-webkit-user-select:none}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
 .info{min-width:0;flex:1}
 .name,.followers{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .name{color:#fff;font-weight:700;font-size:17px;line-height:1.2}
 .followers{color:var(--muted);font-size:13px;margin-top:2px}
 /* one loop = 7 slots; the track holds 3 identical copies so the loop point looks identical to its start */
-@keyframes belt{from{transform:translateX(calc(-600cqw - 2.1 * var(--w)))}to{transform:translateX(calc(-1300cqw - 4.2 * var(--w)))}}
+@keyframes belt{from{transform:translateX(var(--x0,0px))}to{transform:translateX(var(--x1,0px))}}
 .carousel.ready .track{animation:belt var(--dur,12s) linear infinite}
 .carousel.paused .track{animation-play-state:paused}
 @media (min-width:801px){
@@ -80,14 +81,15 @@ nav{display:flex;align-items:center;justify-content:space-between;height:64px;ga
 .vid video{background:#000}
 .note{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;color:var(--muted);font-size:14px}
 
-/* scroll-driven scale */
+/* scroll-driven scale. script.js adds ONE of two classes to <html>:
+   .sd = browser supports CSS scroll-driven animation (pure CSS)
+   .io = fallback, script.js sets --s (scale) and --o (opacity) from scroll position
+   They never run together, so the two methods cannot conflict. */
 @keyframes grow{from{transform:scale(.92);opacity:.55}to{transform:scale(1);opacity:1}}
-@supports (animation-timeline:view()){
-  @media (prefers-reduced-motion:no-preference){
-    .vid{animation:grow linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
-  }
+@media (prefers-reduced-motion:no-preference){
+  .sd .vid{animation:grow linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
 }
-.io .vid{transform:scale(calc(.92 + .08 * var(--p,1)));opacity:calc(.55 + .45 * var(--p,1));transition:transform .15s linear,opacity .15s linear}
+.io .vid{transform:scale(var(--s,1));opacity:var(--o,1);transition:border-color .2s,transform .15s linear,opacity .15s linear}
 @media (prefers-reduced-motion:reduce){
   .vid{animation:none!important;transform:none!important;opacity:1!important}
 }

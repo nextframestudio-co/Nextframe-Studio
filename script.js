@@ -100,7 +100,7 @@ for (var rep = 0; rep < 2; rep++) {
 // The window is one profile wide (W = w), so:
 // pitch = distance between profile starts = window + 30% of a profile = 1.3 * w
 //   (the next profile enters at the right edge when the previous one is 30% out; the gap between profiles is 0.3 * w)
-// speed in px/s is 56% of the original speed (80% x 0.7, the latest 30% slow-down), measured against a window of up to 560px
+// speed in px/s is 47.6% of the original speed (80% x 0.7 x 0.85, the latest 15% slow-down), measured against a window of up to 560px
 var SPEED_REF_WINDOW = 560;
 function layout() {
   var W = car.clientWidth;
@@ -109,7 +109,7 @@ function layout() {
   var box = getComputedStyle(car.parentElement);
   var avail = car.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
   var refW = Math.min(avail, SPEED_REF_WINDOW);
-  var speed = 0.56 * (refW + w / 0.85) / 2.5;
+  var speed = 0.476 * (refW + w / 0.85) / 2.5;
   car.style.setProperty('--pitch', pitch.toFixed(2) + 'px');
   car.style.setProperty('--x0', (W - N * pitch).toFixed(2) + 'px');
   car.style.setProperty('--x1', (W - 2 * N * pitch).toFixed(2) + 'px');
